@@ -1,0 +1,1 @@
+{"attributes":{"title":"security-events-*","timeFieldName":"@timestamp"},"id":"security-events-index-pattern","type":"index-pattern","references":[],"migrationVersion":{"index-pattern":"8.0.0"}}

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    body { width: 260px; font: 13px/1.5 -apple-system, sans-serif; padding: 12px; }
+    h1 { font-size: 14px; margin: 0 0 8px; }
+    .verdict { font-weight: 600; padding: 8px; border-radius: 6px; margin-bottom: 8px; }
+    .phishing { background: #FCE8E6; color: #C5221F; }
+    .legitimate { background: #E6F4EA; color: #137333; }
+    .unknown { background: #F1F3F4; color: #5F6368; }
+  </style>
+</head>
+<body>
+  <h1>PhishGuard</h1>
+  <div id="verdict" class="verdict unknown">Checking this page…</div>
+  <div id="detail" style="color:#5F6368;"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

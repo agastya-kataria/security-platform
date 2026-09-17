@@ -1,0 +1,28 @@
+{
+  "index_patterns": ["security-events-*"],
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 0
+    },
+    "mappings": {
+      "properties": {
+        "@timestamp":     { "type": "date" },
+        "event_id":       { "type": "keyword" },
+        "os":             { "type": "keyword" },
+        "host":           { "type": "keyword" },
+        "source_ip":      { "type": "ip" },
+        "dest_ip":        { "type": "ip" },
+        "user":           { "type": "keyword" },
+        "event_type":     { "type": "keyword" },
+        "event_category": { "type": "keyword" },
+        "process_name":   { "type": "keyword" },
+        "command_line":   { "type": "text" },
+        "logon_type":     { "type": "keyword" },
+        "status":         { "type": "keyword" },
+        "severity":       { "type": "keyword" },
+        "message":        { "type": "text" }
+      }
+    }
+  }
+}

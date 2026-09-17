@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ campaign.name }} — PhishGuard{% endblock %}
+{% block content %}
+<h1>{{ campaign.name }} <span class="badge {{ campaign.status }}">{{ campaign.status }}</span></h1>
+<p><a href="{{ url_for('report', campaign_id=campaign.id) }}">Download awareness report (Markdown)</a></p>
+
+<div class="card">
+  <h2>Funnel</h2>
+  <table>
+    <tr><th>Stage</th><th>Users</th><th>% of sent</th></tr>
+    {% for stage in ['sent','opened','clicked','submitted','reported'] %}
+    <tr>
+      <td>{{ stage }}</td>
+      <td>{{ stats.get(stage, 0) }}</td>
+      <td>{{ ((100 * stats.get(stage, 0) / stats.get('sent', 1)) if stats.get('sent') else 0) | round(1) }}%</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="card">
+  <h2>By department</h2>
+  <table>
+    <tr><th>Department</th><th>Sent</th><th>Clicked</th><th>Submitted</th><th>Reported</th></tr>
+    {% for dept, counts in by_dept.items() %}
+    <tr>
+      <td>{{ dept }}</td>
+      <td>{{ counts.get('sent', 0) }}</td>
+      <td>{{ counts.get('clicked', 0) }}</td>
+      <td>{{ counts.get('submitted', 0) }}</td>
+      <td>{{ counts.get('reported', 0) }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

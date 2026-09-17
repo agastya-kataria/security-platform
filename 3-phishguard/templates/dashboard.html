@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — PhishGuard{% endblock %}
+{% block content %}
+<h1>Security Awareness Dashboard</h1>
+<div class="card grid">
+  <div class="stat"><div class="num">{{ total_users }}</div><div class="label">Enrolled users</div></div>
+  <div class="stat"><div class="num">{{ campaigns|length }}</div><div class="label">Campaigns</div></div>
+  <div class="stat"><div class="num">{{ total_interactions }}</div><div class="label">Tracked interactions</div></div>
+  <div class="stat"><div class="num">{{ click_rate }}%</div><div class="label">Org-wide click rate</div></div>
+</div>
+
+<div class="card">
+  <h2>Recent campaigns</h2>
+  <table>
+    <tr><th>Name</th><th>Template</th><th>Status</th><th></th></tr>
+    {% for c in campaigns[:8] %}
+    <tr>
+      <td>{{ c.name }}</td>
+      <td>{{ c.template.name if c.template else '—' }}</td>
+      <td><span class="badge {{ c.status }}">{{ c.status }}</span></td>
+      <td><a class="btn" href="{{ url_for('campaign_detail', campaign_id=c.id) }}">View</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

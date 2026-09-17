@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Campaigns — PhishGuard{% endblock %}
+{% block content %}
+<h1>Campaigns</h1>
+
+<div class="card">
+  <h2>Launch a new campaign</h2>
+  <form method="post" action="{{ url_for('campaign_new') }}" style="display:flex; gap:10px;">
+    <input type="text" name="name" placeholder="Campaign name" required>
+    <select name="template_id" required>
+      {% for t in templates %}
+      <option value="{{ t.id }}">{{ t.name }} ({{ t.difficulty }})</option>
+      {% endfor %}
+    </select>
+    <button type="submit">Create</button>
+  </form>
+</div>
+
+<div class="card">
+  <table>
+    <tr><th>Name</th><th>Template</th><th>Status</th><th></th></tr>
+    {% for c in campaigns %}
+    <tr>
+      <td>{{ c.name }}</td>
+      <td>{{ c.template.name if c.template else '—' }}</td>
+      <td><span class="badge {{ c.status }}">{{ c.status }}</span></td>
+      <td>
+        <a class="btn" href="{{ url_for('campaign_detail', campaign_id=c.id) }}">View</a>
+        {% if c.status == 'draft' %}
+        <form method="post" action="{{ url_for('campaign_launch', campaign_id=c.id) }}" style="display:inline;">
+          <button type="submit">Launch</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

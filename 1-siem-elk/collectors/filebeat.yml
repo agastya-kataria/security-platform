@@ -1,0 +1,10 @@
+filebeat.inputs:
+  - type: filestream
+    id: linux-auth
+    enabled: true
+    paths: ["/var/log/auth.log", "/var/log/secure"]
+    prospector.scanner.check_interval: 1s
+    prospector.scanner.fingerprint.length: 64
+output.logstash:
+  hosts: ["${LOGSTASH_HOST:logstash}:5044"]
+logging.level: warning

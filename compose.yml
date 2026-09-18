@@ -1,0 +1,117 @@
+name: security-platform
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.13.4
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms768m -Xmx768m
+    ports: ["127.0.0.1:9200:9200"]
+    volumes: ["es-data:/usr/share/elasticsearch/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=3s' >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.13.4
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      TELEMETRY_ENABLED: "false"
+    ports: ["127.0.0.1:5601:5601"]
+    depends_on:
+      elasticsearch: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:5601/api/status >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+  setup:
+    build: .
+    command: python scripts/bootstrap_elk.py
+    environment:
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      KIBANA_URL: http://kibana:5601
+    depends_on:
+      elasticsearch: {condition: service_healthy}
+      kibana: {condition: service_healthy}
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.13.4
+    command: ["logstash", "-f", "/usr/share/logstash/pipeline/logstash.conf"]
+    environment:
+      LS_JAVA_OPTS: -Xms384m -Xmx384m
+      XPACK_MONITORING_ENABLED: "false"
+      PIPELINE_ECS_COMPATIBILITY: disabled
+    ports: ["127.0.0.1:5044:5044", "127.0.0.1:18081:8080"]
+    volumes:
+      - ./1-siem-elk/logstash/pipeline:/usr/share/logstash/pipeline:ro
+      - ./artifacts/siem/ingest:/usr/share/logstash/ingest:ro
+      - logstash-data:/usr/share/logstash/data
+    depends_on:
+      setup: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9600/_node/stats/pipelines/main | grep -q '\"events\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+  detector:
+    build: .
+    command: python 1-siem-elk/detection-rules/worker.py
+    environment:
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+    volumes: ["./artifacts/siem:/app/artifacts/siem"]
+    depends_on:
+      logstash: {condition: service_healthy}
+  mailpit:
+    image: axllent/mailpit:v1.27.4
+    ports: ["127.0.0.1:8025:8025", "127.0.0.1:1025:1025"]
+  phishguard:
+    build: .
+    working_dir: /app/3-phishguard
+    command: gunicorn --bind 0.0.0.0:5002 --workers 1 'app:create_app()'
+    environment:
+      PHISHGUARD_DATA_DIR: /app/artifacts/phishguard
+      SMTP_HOST: mailpit
+      PHISHGUARD_BASE_URL: http://localhost:5002
+    ports: ["127.0.0.1:5002:5002"]
+    volumes: ["./artifacts/phishguard:/app/artifacts/phishguard"]
+    depends_on: [mailpit]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:5002/health', timeout=3).raise_for_status()"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+  phishing-api:
+    build: .
+    working_dir: /app/2-phishing-ml/api
+    command: gunicorn --bind 0.0.0.0:5001 --workers 1 'app:create_app()'
+    environment:
+      MODEL_DIR: /app/artifacts/models
+    ports: ["127.0.0.1:5001:5001"]
+    volumes: ["./artifacts/models:/app/artifacts/models:ro"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:5001/health', timeout=3).raise_for_status()"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+  linux-lab:
+    build: ./1-siem-elk/lab
+    profiles: [lab]
+    volumes: ["linux-logs:/var/log"]
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:8.13.4
+    user: root
+    command: ["filebeat", "-e", "--strict.perms=false"]
+    profiles: [lab]
+    volumes:
+      - ./1-siem-elk/collectors/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - linux-logs:/var/log:ro
+      - filebeat-data:/usr/share/filebeat/data
+    depends_on:
+      logstash: {condition: service_healthy}
+      linux-lab: {condition: service_started}
+volumes:
+  es-data:
+  logstash-data:
+  linux-logs:
+  filebeat-data:

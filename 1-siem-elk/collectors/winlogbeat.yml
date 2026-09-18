@@ -1,0 +1,13 @@
+# Windows Security and optional Sysmon/PowerShell event channels.
+# Enable process command-line auditing and install Sysmon separately when needed.
+winlogbeat.event_logs:
+  - name: Security
+    event_id: 4624, 4625, 4688, 4732, 1102
+  - name: Microsoft-Windows-Sysmon/Operational
+    event_id: 1, 3
+    ignore_missing_channel: true
+  - name: Microsoft-Windows-PowerShell/Operational
+    event_id: 4104
+    ignore_missing_channel: true
+output.logstash:
+  hosts: ["${LOGSTASH_HOST:localhost}:5044"]

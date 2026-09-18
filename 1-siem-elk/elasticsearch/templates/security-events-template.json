@@ -1,27 +1,75 @@
 {
-  "index_patterns": ["security-events-*"],
+  "index_patterns": [
+    "security-events-*"
+  ],
   "template": {
     "settings": {
       "number_of_shards": 1,
       "number_of_replicas": 0
     },
     "mappings": {
+      "dynamic": false,
       "properties": {
-        "@timestamp":     { "type": "date" },
-        "event_id":       { "type": "keyword" },
-        "os":             { "type": "keyword" },
-        "host":           { "type": "keyword" },
-        "source_ip":      { "type": "ip" },
-        "dest_ip":        { "type": "ip" },
-        "user":           { "type": "keyword" },
-        "event_type":     { "type": "keyword" },
-        "event_category": { "type": "keyword" },
-        "process_name":   { "type": "keyword" },
-        "command_line":   { "type": "text" },
-        "logon_type":     { "type": "keyword" },
-        "status":         { "type": "keyword" },
-        "severity":       { "type": "keyword" },
-        "message":        { "type": "text" }
+        "@timestamp": {
+          "type": "date"
+        },
+        "host": {
+          "type": "keyword"
+        },
+        "user": {
+          "type": "keyword"
+        },
+        "severity": {
+          "type": "keyword"
+        },
+        "source_ip": {
+          "type": "ip",
+          "ignore_malformed": true
+        },
+        "dest_ip": {
+          "type": "ip",
+          "ignore_malformed": true
+        },
+        "event_id": {
+          "type": "keyword"
+        },
+        "os": {
+          "type": "keyword"
+        },
+        "event_type": {
+          "type": "keyword"
+        },
+        "event_category": {
+          "type": "keyword"
+        },
+        "event_code": {
+          "type": "keyword"
+        },
+        "status": {
+          "type": "keyword"
+        },
+        "process_name": {
+          "type": "keyword"
+        },
+        "process_id": {
+          "type": "keyword"
+        },
+        "target_group_sid": {
+          "type": "keyword"
+        },
+        "ingested_at": {
+          "type": "date"
+        },
+        "original": {
+          "type": "text",
+          "index": false
+        },
+        "command_line": {
+          "type": "text"
+        },
+        "message": {
+          "type": "text"
+        }
       }
     }
   }

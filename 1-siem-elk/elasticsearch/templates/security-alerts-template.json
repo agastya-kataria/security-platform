@@ -1,0 +1,63 @@
+{
+  "index_patterns": [
+    "security-alerts*"
+  ],
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 0
+    },
+    "mappings": {
+      "dynamic": false,
+      "properties": {
+        "@timestamp": {
+          "type": "date"
+        },
+        "host": {
+          "type": "keyword"
+        },
+        "user": {
+          "type": "keyword"
+        },
+        "severity": {
+          "type": "keyword"
+        },
+        "source_ip": {
+          "type": "ip",
+          "ignore_malformed": true
+        },
+        "dest_ip": {
+          "type": "ip",
+          "ignore_malformed": true
+        },
+        "alert_id": {
+          "type": "keyword"
+        },
+        "rule_id": {
+          "type": "keyword"
+        },
+        "rule_name": {
+          "type": "keyword"
+        },
+        "mitre_technique": {
+          "type": "keyword"
+        },
+        "evidence_ids": {
+          "type": "keyword"
+        },
+        "first_seen": {
+          "type": "date"
+        },
+        "last_seen": {
+          "type": "date"
+        },
+        "event_count": {
+          "type": "integer"
+        },
+        "sample_message": {
+          "type": "text"
+        }
+      }
+    }
+  }
+}

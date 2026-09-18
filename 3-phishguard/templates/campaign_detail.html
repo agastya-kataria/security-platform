@@ -1,36 +1,43 @@
 {% extends "base.html" %}
-{% block title %}{{ campaign.name }} — PhishGuard{% endblock %}
+{% block title %}{{ campaign.name }} · PhishGuard{% endblock %}
 {% block content %}
+<p class="muted"><a href="{{ url_for('campaigns_list') }}">Campaigns</a> / Exercise {{ campaign.id }}</p>
 <h1>{{ campaign.name }} <span class="badge {{ campaign.status }}">{{ campaign.status }}</span></h1>
-<p><a href="{{ url_for('report', campaign_id=campaign.id) }}">Download awareness report (Markdown)</a></p>
-
-<div class="card">
-  <h2>Funnel</h2>
-  <table>
-    <tr><th>Stage</th><th>Users</th><th>% of sent</th></tr>
-    {% for stage in ['sent','opened','clicked','submitted','reported'] %}
-    <tr>
-      <td>{{ stage }}</td>
-      <td>{{ stats.get(stage, 0) }}</td>
-      <td>{{ ((100 * stats.get(stage, 0) / stats.get('sent', 1)) if stats.get('sent') else 0) | round(1) }}%</td>
-    </tr>
-    {% endfor %}
-  </table>
+<p>{{ campaign.template.name }} · {{ stats.selected }} selected participants</p>
+<div class="actions">
+<a class="btn secondary" href="{{ url_for('report', campaign_id=campaign.id) }}">Download report</a>
+{% if campaign.status == 'draft' %}
+<form method="post" action="{{ url_for('campaign_launch', campaign_id=campaign.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>Launch to lab inbox</button></form>
+{% elif campaign.status == 'launched' %}
+{% if stats.failed or stats.pending %}<form method="post" action="{{ url_for('campaign_retry', campaign_id=campaign.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>Retry failed deliveries</button></form>{% endif %}
+<form method="post" action="{{ url_for('campaign_complete', campaign_id=campaign.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>Complete and save report</button></form>
+{% endif %}
 </div>
-
-<div class="card">
-  <h2>By department</h2>
-  <table>
-    <tr><th>Department</th><th>Sent</th><th>Clicked</th><th>Submitted</th><th>Reported</th></tr>
-    {% for dept, counts in by_dept.items() %}
-    <tr>
-      <td>{{ dept }}</td>
-      <td>{{ counts.get('sent', 0) }}</td>
-      <td>{{ counts.get('clicked', 0) }}</td>
-      <td>{{ counts.get('submitted', 0) }}</td>
-      <td>{{ counts.get('reported', 0) }}</td>
-    </tr>
-    {% endfor %}
-  </table>
+{% if campaign.status == 'draft' %}
+<details class="card"><summary>Edit draft and participants</summary>
+<form method="post" action="{{ url_for('campaign_edit', campaign_id=campaign.id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label>Name <input name="name" value="{{ campaign.name }}" maxlength="150" required></label>
+<label>Template <select name="template_id">{% for t in templates %}<option value="{{ t.id }}" {% if t.id == campaign.template_id %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select></label>
+<fieldset><legend>Participants</legend><div class="participants">{% for u in users %}<label><input type="checkbox" name="recipients" value="{{ u.id }}" {% if u.id in selected %}checked{% endif %}> {{ u.name }} <small>{{ u.department }}</small></label>{% endfor %}</div></fieldset>
+<button>Save changes</button></form></details>
+{% endif %}
+<div class="grid">
+<div class="card stat"><div class="num">{{ stats.sent }}</div><div class="label">Delivered to sandbox</div></div>
+<div class="card stat"><div class="num">{{ stats.clicked }}</div><div class="label">Unique clicks</div></div>
+<div class="card stat"><div class="num">{{ stats.reported }}</div><div class="label">Reported phishing</div></div>
+<div class="card stat"><div class="num">{{ stats.failed }}</div><div class="label">Delivery failures</div></div>
 </div>
+<div class="card"><h2>Observed interactions</h2><p class="muted">Unique recipients per event. Image blocking and prefetching can affect open counts.</p>
+<table><thead><tr><th>Interaction</th><th>Recipients</th><th>% of delivered</th></tr></thead><tbody>
+{% for stage in ['opened','clicked','submitted','reported'] %}<tr><td>{{ stage }}</td><td>{{ stats[stage] }}</td><td>{{ (100 * stats[stage] / stats.sent if stats.sent else 0) | round(1) }}%</td></tr>{% endfor %}
+</tbody></table></div>
+<div class="card"><h2>By department</h2><table><thead><tr><th>Department</th><th>Delivered</th><th>Clicked</th><th>Submitted</th><th>Reported</th></tr></thead><tbody>
+{% for dept, counts in by_dept.items() %}<tr><td>{{ dept }}</td><td>{{ counts.get('sent',0) }}</td><td>{{ counts.get('clicked',0) }}</td><td>{{ counts.get('submitted',0) }}</td><td>{{ counts.get('reported',0) }}</td></tr>{% endfor %}
+</tbody></table></div>
+<div class="card"><h2>Delivery details</h2>
+{% if stats.sending %}<p>Some delivery outcomes are unconfirmed. Check the lab inbox before taking further action; these messages are not retried automatically.</p>{% endif %}
+<table><thead><tr><th>Participant</th><th>Status</th><th>Last error</th></tr></thead><tbody>
+{% for d in campaign.deliveries %}<tr><td>{{ d.user.name }}</td><td>{{ d.status }}</td><td>{{ d.error or '—' }}</td></tr>{% endfor %}
+</tbody></table></div>
 {% endblock %}

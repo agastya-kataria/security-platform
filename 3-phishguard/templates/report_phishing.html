@@ -1,0 +1,4 @@
+{% extends "base.html" %}
+{% block title %}Report phishing · PhishGuard{% endblock %}
+{% block content %}<div class="card training"><h1>Report this message</h1><p>Confirm that you identified this exercise message as suspicious.</p>
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>Confirm phishing report</button></form></div>{% endblock %}

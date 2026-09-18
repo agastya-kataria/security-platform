@@ -1,22 +1,7 @@
-<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"><title>This was a phishing simulation</title>
-<style>body{font-family:sans-serif;max-width:480px;margin:60px auto;padding:24px;
-border:1px solid #ddd;border-radius:8px;background:#fffbe6;}
-h2{color:#b45309;} ul{line-height:1.8;}</style>
-</head>
-<body>
-  <h2>⚠ This was a phishing simulation</h2>
-  <p>You just entered credentials on a simulated phishing page, run by your security team
-     as part of an authorized awareness campaign. No real credentials were stored.</p>
-  <p><strong>What gave it away?</strong></p>
-  <ul>
-    <li>Check the sender's actual email address, not just the display name.</li>
-    <li>Hover over links before clicking — does the URL match the real domain?</li>
-    <li>Urgency ("verify now", "account suspended") is a classic pressure tactic.</li>
-    <li>Legitimate services rarely ask you to "confirm" credentials via an emailed link.</li>
-  </ul>
-  <p>If you weren't sure, that's OK — that's what this exercise is for. Report suspicious
-     emails using the "Report Phishing" button in your mail client next time.</p>
-</body>
-</html>
+{% extends "base.html" %}
+{% block title %}Exercise feedback · PhishGuard{% endblock %}
+{% block content %}<div class="card training"><p class="eyebrow">EXERCISE FEEDBACK</p>
+<h1>{{ 'Report recorded' if reported else 'This was a simulated phishing request' }}</h1>
+<p>{{ 'You identified the message as suspicious.' if reported else 'Your simulated submission was recorded. No credentials were requested or transmitted.' }}</p>
+<ul><li>Check the actual sender address and destination domain.</li><li>Use a known bookmark to review account alerts.</li><li>Verify urgent requests through a separate channel.</li><li>Report suspicious messages through your organization’s reporting process.</li></ul>
+<p class="muted">This exercise uses fictional participants and a local mailbox sandbox.</p></div>{% endblock %}

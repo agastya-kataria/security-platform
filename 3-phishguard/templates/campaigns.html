@@ -1,39 +1,26 @@
 {% extends "base.html" %}
-{% block title %}Campaigns — PhishGuard{% endblock %}
+{% block title %}Campaigns · PhishGuard{% endblock %}
 {% block content %}
-<h1>Campaigns</h1>
-
+<h1>Awareness campaigns</h1>
+<p class="muted">Create an exercise, select participants, and review delivery before measuring interactions.</p>
 <div class="card">
-  <h2>Launch a new campaign</h2>
-  <form method="post" action="{{ url_for('campaign_new') }}" style="display:flex; gap:10px;">
-    <input type="text" name="name" placeholder="Campaign name" required>
-    <select name="template_id" required>
-      {% for t in templates %}
-      <option value="{{ t.id }}">{{ t.name }} ({{ t.difficulty }})</option>
-      {% endfor %}
-    </select>
-    <button type="submit">Create</button>
+  <h2>New campaign</h2>
+  {% if users and templates %}
+  <form method="post" action="{{ url_for('campaign_new') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Campaign name <input name="name" maxlength="150" required placeholder="September account review"></label>
+    <label>Message template <select name="template_id" required>{% for t in templates %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select></label>
+    <fieldset><legend>Participants</legend><div class="participants">{% for u in users %}
+      <label><input type="checkbox" name="recipients" value="{{ u.id }}" checked> {{ u.name }} <small>{{ u.department }}</small></label>
+    {% endfor %}</div></fieldset>
+    <button type="submit">Create draft</button>
   </form>
+  {% else %}<p>No participants or templates are available. Seed the local lab using the setup instructions.</p>{% endif %}
 </div>
-
 <div class="card">
-  <table>
-    <tr><th>Name</th><th>Template</th><th>Status</th><th></th></tr>
-    {% for c in campaigns %}
-    <tr>
-      <td>{{ c.name }}</td>
-      <td>{{ c.template.name if c.template else '—' }}</td>
-      <td><span class="badge {{ c.status }}">{{ c.status }}</span></td>
-      <td>
-        <a class="btn" href="{{ url_for('campaign_detail', campaign_id=c.id) }}">View</a>
-        {% if c.status == 'draft' %}
-        <form method="post" action="{{ url_for('campaign_launch', campaign_id=c.id) }}" style="display:inline;">
-          <button type="submit">Launch</button>
-        </form>
-        {% endif %}
-      </td>
-    </tr>
-    {% endfor %}
-  </table>
+  <table><thead><tr><th>Campaign</th><th>Template</th><th>Status</th></tr></thead><tbody>
+  {% for c in campaigns %}<tr><td><a href="{{ url_for('campaign_detail', campaign_id=c.id) }}">{{ c.name }}</a></td><td>{{ c.template.name }}</td><td><span class="badge {{ c.status }}">{{ c.status }}</span></td></tr>
+  {% else %}<tr><td colspan="3">No campaigns yet. Create a draft above.</td></tr>{% endfor %}
+  </tbody></table>
 </div>
 {% endblock %}

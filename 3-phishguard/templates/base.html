@@ -2,6 +2,7 @@
 <html>
 <head>
   <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}PhishGuard{% endblock %}</title>
   <style>
     * { box-sizing: border-box; }
@@ -29,17 +30,33 @@
            cursor: pointer; font-size: 14px; text-decoration: none; display: inline-block; }
     button:hover, .btn:hover { background: #2d3b52; }
     input, select { padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; }
-    h1 { font-size: 20px; } h2 { font-size: 16px; color: #374151; }
+    .muted, small { color: #64748b; }
+    .eyebrow { color: #64748b; font-size: 11px; letter-spacing: .12em; font-weight: 700; }
+    .actions, .section-title { display: flex; gap: 12px; align-items: center; margin: 20px 0; flex-wrap: wrap; }
+    .section-title { justify-content: space-between; margin-top: 0; }
+    .secondary { background: #e2e8f0; color: #1e293b; }
+    label { display: block; margin: 12px 0; }
+    label > input:not([type=checkbox]), label > select { display: block; margin-top: 6px; min-width: 260px; max-width: 100%; }
+    fieldset { margin: 20px 0; border: 1px solid #e2e8f0; border-radius: 6px; }
+    .participants { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .participants label { font-size: 13px; } .participants small { display: block; margin-left: 22px; }
+    .training { max-width: 600px; margin: 50px auto; line-height: 1.7; }
+    .notice { padding: 12px; background: #e0f2fe; border-radius: 6px; margin-bottom: 20px; }
+    a { color: #225779; } summary { cursor: pointer; }
+    footer { color: #64748b; font-size: 12px; margin: 32px 0; }
+    h1 { font-size: 26px; letter-spacing: -.02em; } h2 { font-size: 16px; color: #374151; }
   </style>
 </head>
 <body>
   <nav>
-    <span class="brand">🛡 PhishGuard</span>
+    <span class="brand">PhishGuard</span>
     <a href="{{ url_for('dashboard') }}">Dashboard</a>
     <a href="{{ url_for('campaigns_list') }}">Campaigns</a>
   </nav>
   <div class="container">
+    {% for message in get_flashed_messages() %}<div class="notice">{{ message }}</div>{% endfor %}
     {% block content %}{% endblock %}
+    <footer>PhishGuard · Local awareness lab · All delivery goes to the sandbox inbox</footer>
   </div>
 </body>
 </html>

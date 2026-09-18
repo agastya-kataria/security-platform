@@ -1,16 +1,10 @@
-<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"><title>Account Verification Required</title>
-<style>body{font-family:sans-serif;max-width:400px;margin:80px auto;padding:24px;border:1px solid #ddd;border-radius:8px;}
-input{width:100%;padding:8px;margin:6px 0;} button{width:100%;padding:10px;background:#1a73e8;color:#fff;border:none;border-radius:4px;}</style>
-</head>
-<body>
-  <h2>Verify your account</h2>
-  <p style="color:#888;font-size:13px;">This is a simulated phishing-awareness page. Nothing you enter is stored.</p>
-  <form method="post" action="{{ url_for('landing_submit', token=token) }}">
-    <input type="text" placeholder="Username" name="u">
-    <input type="password" placeholder="Password" name="p">
-    <button type="submit">Sign in</button>
-  </form>
-</body>
-</html>
+{% extends "base.html" %}
+{% block title %}Account review exercise · PhishGuard{% endblock %}
+{% block content %}
+<div class="card training"><p class="eyebrow">AWARENESS EXERCISE</p><h1>Would you sign in here?</h1>
+<p>This page simulates a request for your credentials. The exercise records only your choice; it has no username or password fields.</p>
+<form method="post" action="{{ url_for('landing_submit', token=token) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="simulate" value="yes">
+<button>Simulate submitting credentials</button></form>
+<p><a href="{{ url_for('report_phishing', token=token) }}">Report this message as phishing</a></p></div>
+{% endblock %}

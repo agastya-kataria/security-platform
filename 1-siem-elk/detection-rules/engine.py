@@ -1,47 +1,68 @@
-#!/usr/bin/env python3
-"""
-Runs all 10 detection rules against an NDJSON event log and writes alerts.ndjson.
+"""Shared detector for normalized NDJSON and Elasticsearch documents."""
 
-Usage:
-    python3 engine.py --events ../log-generator/events.ndjson --out alerts.ndjson
-"""
 import argparse
+import hashlib
 import json
-import pandas as pd
+from datetime import datetime, timezone
+from pathlib import Path
+
 from rules import ALL_RULES
+
+
+def normalize(event):
+    if not isinstance(event, dict):
+        raise ValueError("event must be an object")
+    row = dict(event)
+    for key in ("@timestamp", "host", "os", "event_type"):
+        if not isinstance(row.get(key), str) or not row[key]:
+            raise ValueError(f"missing or invalid {key}")
+    if row["os"] not in {"windows", "linux"}:
+        raise ValueError("os must be windows or linux")
+    timestamp = datetime.fromisoformat(row["@timestamp"].replace("Z", "+00:00"))
+    if timestamp.tzinfo is None:
+        raise ValueError("timestamp must include timezone")
+    row.setdefault(
+        "event_id", hashlib.sha256(json.dumps(event, sort_keys=True).encode()).hexdigest()
+    )
+    row["@timestamp"] = timestamp.astimezone(timezone.utc)
+    for key in ("user", "source_ip", "process_name", "command_line", "message", "status"):
+        row[key] = str(row.get(key) or "")
+    return row
+
+
+def detect(events):
+    rows = sorted((normalize(e) for e in events), key=lambda e: e["@timestamp"])
+    return [item for rule in ALL_RULES for item in rule(rows)]
+
 
 def load_events(path):
     rows = []
-    with open(path) as f:
-        for line in f:
-            rows.append(json.loads(line))
-    df = pd.DataFrame(rows)
-    df["@timestamp"] = pd.to_datetime(df["@timestamp"])
-    return df
+    with Path(path).open() as source:
+        for line_number, line in enumerate(source, 1):
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+                normalize(row)
+                rows.append(row)
+            except (ValueError, TypeError) as exc:
+                raise ValueError(f"{path}:{line_number}: {exc}") from exc
+    return rows
+
 
 def run(events_path, out_path):
-    df = load_events(events_path)
-    print(f"Loaded {len(df)} events")
+    events = load_events(events_path)
+    alerts = detect(events)
+    output = Path(out_path)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text("".join(json.dumps(a) + "\n" for a in alerts))
+    print(f"{len(events)} events -> {len(alerts)} alerts: {output}")
+    return alerts
 
-    all_alerts = []
-    for rule_fn in ALL_RULES:
-        alerts = rule_fn(df)
-        print(f"  {rule_fn.__name__:35s} -> {len(alerts)} alert(s)")
-        all_alerts.extend(alerts)
-
-    with open(out_path, "w") as f:
-        for a in all_alerts:
-            a = dict(a)
-            a["first_seen"] = str(a["first_seen"])
-            a["last_seen"] = str(a["last_seen"])
-            f.write(json.dumps(a, default=str) + "\n")
-
-    print(f"\nTotal alerts: {len(all_alerts)} written to {out_path}")
-    return all_alerts
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--events", default="../log-generator/events.ndjson")
-    ap.add_argument("--out", default="alerts.ndjson")
-    args = ap.parse_args()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--events", required=True)
+    parser.add_argument("--out", default="artifacts/siem/alerts.ndjson")
+    args = parser.parse_args()
     run(args.events, args.out)

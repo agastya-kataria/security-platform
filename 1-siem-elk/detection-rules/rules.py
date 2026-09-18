@@ -1,141 +1,279 @@
-"""
-10 security detection rules covering:
-  - Brute-force attacks       (R1-R3)
-  - Privilege escalation      (R4-R6)
-  - Malware execution         (R7-R8)
-  - Suspicious activity       (R9-R10)
+"""Telemetry-based lab detections. Signatures indicate suspicion, not attribution."""
 
-Each rule is a function: (events_df) -> list[dict alert]
-Designed to run standalone (for demoing / grading) AND to mirror
-Kibana Security "Detection Rules" (see ../kibana/detection_rules_kql.md
-for the equivalent KQL/EQL you'd paste into Kibana).
-"""
-from collections import defaultdict
+import hashlib
+import re
+from collections import defaultdict, deque
 from datetime import timedelta
-import pandas as pd
 
-def _alert(rule_id, name, severity, mitre, group_key, events):
-    first = events.iloc[0]
+
+def alert(rule_id, name, severity, technique, events):
+    first, last = events[0], events[-1]
+    # Identity depends on evidence, never the worker's execution time.
+    key = "|".join([rule_id, *[e["event_id"] for e in events]])
     return {
+        "alert_id": hashlib.sha256(key.encode()).hexdigest(),
+        "@timestamp": last["@timestamp"].isoformat(),
         "rule_id": rule_id,
         "rule_name": name,
         "severity": severity,
-        "mitre_technique": mitre,
-        "host": first.get("host"),
-        "user": first.get("user"),
-        "source_ip": first.get("source_ip"),
-        "group_key": group_key,
+        "mitre_technique": technique,
+        "host": first["host"],
+        "user": first.get("user", ""),
+        "source_ip": first.get("source_ip", ""),
         "event_count": len(events),
-        "first_seen": events["@timestamp"].min(),
-        "last_seen": events["@timestamp"].max(),
-        "sample_message": first.get("message"),
+        "first_seen": first["@timestamp"].isoformat(),
+        "last_seen": last["@timestamp"].isoformat(),
+        "evidence_ids": [e["event_id"] for e in events],
+        "sample_message": last.get("message", ""),
     }
 
-# ---------- Brute force ----------
 
-def r1_windows_brute_force(df):
-    alerts = []
-    win_fail = df[(df.os == "windows") & (df.event_type == "logon") & (df.status == "failure")]
-    for (ip, user), grp in win_fail.groupby(["source_ip", "user"]):
-        grp = grp.sort_values("@timestamp")
-        window_start = grp["@timestamp"].iloc[0]
-        window = grp[grp["@timestamp"] <= window_start + timedelta(minutes=5)]
-        if len(window) >= 5:
-            alerts.append(_alert("R1", "Windows Brute Force Logon", "high",
-                                  "T1110 Brute Force", f"{ip}->{user}", window))
-    return alerts
+def groups(events):
+    grouped = defaultdict(list)
+    for event in events:
+        if event.get("source_ip") and event.get("user"):
+            grouped[(event["os"], event["host"], event["source_ip"], event["user"])].append(event)
+    return grouped.values()
 
-def r2_linux_ssh_brute_force(df):
-    alerts = []
-    lin_fail = df[(df.os == "linux") & (df.event_type == "logon") & (df.status == "failure")]
-    for (ip, user), grp in lin_fail.groupby(["source_ip", "user"]):
-        grp = grp.sort_values("@timestamp")
-        window_start = grp["@timestamp"].iloc[0]
-        window = grp[grp["@timestamp"] <= window_start + timedelta(minutes=5)]
-        if len(window) >= 5:
-            alerts.append(_alert("R2", "Linux SSH Brute Force", "high",
-                                  "T1110 Brute Force", f"{ip}->{user}", window))
-    return alerts
 
-def r3_brute_force_then_success(df):
-    """Failed logons from an IP followed by a successful logon from same IP/user = likely compromise."""
-    alerts = []
-    for (ip, user), grp in df[df.event_type == "logon"].groupby(["source_ip", "user"]):
-        grp = grp.sort_values("@timestamp")
-        fails = grp[grp.status == "failure"]
-        succ = grp[grp.status == "success"]
-        if len(fails) >= 5 and len(succ) >= 1 and succ["@timestamp"].max() > fails["@timestamp"].min():
-            alerts.append(_alert("R3", "Successful Logon After Brute Force (Likely Compromise)",
-                                  "critical", "T1110 Brute Force", f"{ip}->{user}", grp))
-    return alerts
+def brute_force(events, operating_system):
+    out = []
+    candidates = [
+        e
+        for e in events
+        if e["os"] == operating_system
+        and e["event_type"] == "logon"
+        and e.get("status") == "failure"
+    ]
+    for group in groups(candidates):
+        window = deque()
+        latched = False
+        for event in sorted(group, key=lambda e: e["@timestamp"]):
+            cutoff = event["@timestamp"] - timedelta(minutes=5)
+            while window and window[0]["@timestamp"] < cutoff:
+                window.popleft()
+            if len(window) < 4:
+                latched = False
+            window.append(event)
+            if len(window) >= 5 and not latched:
+                out.append(
+                    alert(
+                        "R1" if operating_system == "windows" else "R2",
+                        f"{operating_system.title()} login brute force",
+                        "high",
+                        "T1110",
+                        list(window)[-5:],
+                    )
+                )
+                latched = True
+    return out
 
-# ---------- Privilege escalation ----------
 
-def r4_windows_admin_group_add(df):
-    hits = df[(df.event_category == "privilege_escalation") & (df.os == "windows") &
-              (df.command_line.fillna("").str.contains("administrators", case=False))]
-    return [_alert("R4", "User Added to Local Administrators Group", "high",
-                    "T1098 Account Manipulation", row["host"] + ":" + row["user"], hits.loc[[i]])
-            for i, row in hits.iterrows()]
+def r1_windows_brute_force(events):
+    return brute_force(events, "windows")
 
-def r5_windows_token_manipulation(df):
-    hits = df[(df.event_category == "privilege_escalation") & (df.os == "windows") &
-              (df.command_line.fillna("").str.contains("TokenManipulation|SeDebug", case=False))]
-    return [_alert("R5", "Windows Access Token Manipulation", "critical",
-                    "T1134 Access Token Manipulation", row["host"] + ":" + row["user"], hits.loc[[i]])
-            for i, row in hits.iterrows()]
 
-def r6_linux_privesc(df):
-    hits = df[(df.event_category == "privilege_escalation") & (df.os == "linux")]
-    return [_alert("R6", "Linux Privilege Escalation (sudo/SUID)", "high",
-                    "T1548 Abuse Elevation Control Mechanism", row["host"] + ":" + row["user"], hits.loc[[i]])
-            for i, row in hits.iterrows()]
+def r2_linux_ssh_brute_force(events):
+    return brute_force(events, "linux")
 
-# ---------- Malware execution ----------
 
-MALWARE_SIGNATURES = ["mimikatz", "psexec", "cobaltstrike", "nc.exe", "-enc", "urlcache"]
+def r3_brute_force_then_success(events):
+    out = []
+    for group in groups([e for e in events if e["event_type"] == "logon"]):
+        failures = deque()
+        for event in sorted(group, key=lambda e: e["@timestamp"]):
+            cutoff = event["@timestamp"] - timedelta(minutes=10)
+            while failures and failures[0]["@timestamp"] < cutoff:
+                failures.popleft()
+            if event.get("status") == "failure":
+                failures.append(event)
+            elif event.get("status") == "success":
+                # A qualifying burst must fit in five minutes and precede success.
+                for start in range(max(0, len(failures) - 4)):
+                    burst = list(failures)[start : start + 5]
+                    if (
+                        len(burst) == 5
+                        and burst[-1]["@timestamp"] < event["@timestamp"]
+                        and burst[-1]["@timestamp"] - burst[0]["@timestamp"] <= timedelta(minutes=5)
+                    ):
+                        out.append(
+                            alert(
+                                "R3",
+                                "Successful login after brute force",
+                                "critical",
+                                "T1110",
+                                [*burst, event],
+                            )
+                        )
+                        break
+                failures.clear()
+    return out
 
-def r7_known_malware_process(df):
-    mask = df["process_name"].fillna("").str.lower().str.contains(
-        "|".join(MALWARE_SIGNATURES)) | df["command_line"].fillna("").str.lower().str.contains(
-        "|".join(MALWARE_SIGNATURES))
-    hits = df[mask]
-    return [_alert("R7", "Known Malicious Process Executed", "critical",
-                    "T1204 User Execution / T1059", row["host"] + ":" + row["process_name"], hits.loc[[i]])
-            for i, row in hits.iterrows()]
 
-def r8_malware_outbound_beacon(df):
-    hits = df[(df.event_category == "malware_execution") & (df.event_type == "network_connection")]
-    return [_alert("R8", "Outbound Connection Following Suspicious Process Execution", "high",
-                    "T1071 Application Layer Protocol (C2)", row["host"] + ":" + str(row.get("dest_ip")),
-                    hits.loc[[i]]) for i, row in hits.iterrows()]
+def singles(events, rule_id, name, severity, technique, predicate):
+    return [alert(rule_id, name, severity, technique, [e]) for e in events if predicate(e)]
 
-# ---------- Suspicious activity ----------
 
-def r9_odd_hour_logon(df):
-    """Flag odd-hour logons only for users who rarely log on at that hour (simple UEBA baseline),
-    to avoid flooding on legitimate night-shift users."""
-    d = df.copy()
-    d["hour"] = pd.to_datetime(d["@timestamp"]).dt.hour
-    odd = d[(d.event_type == "logon") & (d.status == "success") & (d.hour.between(1, 4))]
-    per_user_odd_count = odd.groupby("user").size()
-    threshold = max(2, int(per_user_odd_count.median()) if len(per_user_odd_count) else 2)
-    rare_users = per_user_odd_count[per_user_odd_count <= threshold].index
-    hits = odd[odd.user.isin(rare_users)]
-    return [_alert("R9", "Logon at Unusual Hour by User with No Prior Night Activity", "medium",
-                    "T1078 Valid Accounts", row["host"] + ":" + row["user"], hits.loc[[i]])
-            for i, row in hits.iterrows()]
+def command(event):
+    return str(event.get("command_line") or "").lower()
 
-def r10_log_clearing(df):
-    hits = df[(df.event_category == "suspicious_activity") &
-              (df["message"].fillna("").str.contains("log was cleared", case=False))]
-    return [_alert("R10", "Security Log Cleared (Anti-Forensics)", "critical",
-                    "T1070 Indicator Removal", row["host"] + ":" + row["user"], hits.loc[[i]])
-            for i, row in hits.iterrows()]
+
+def r4_windows_admin_group_add(events):
+    return singles(
+        events,
+        "R4",
+        "Local administrator membership change",
+        "high",
+        "T1098",
+        lambda e: (
+            e["os"] == "windows"
+            and (
+                (
+                    str(e.get("event_code")) == "4732"
+                    and str(e.get("target_group_sid")) == "S-1-5-32-544"
+                )
+                or bool(
+                    re.search(
+                        r"\bnet(?:\.exe)?\s+localgroup\s+administrators\b.*\s/add\b", command(e)
+                    )
+                )
+            )
+        ),
+    )
+
+
+def r5_windows_token_manipulation(events):
+    return singles(
+        events,
+        "R5",
+        "Suspicious token manipulation command",
+        "high",
+        "T1134",
+        lambda e: (
+            e["os"] == "windows"
+            and bool(re.search(r"invoke-tokenmanipulation|impersonateuser\s+system", command(e)))
+        ),
+    )
+
+
+def r6_linux_privesc(events):
+    return singles(
+        events,
+        "R6",
+        "Potential Linux privilege escalation",
+        "high",
+        "T1548",
+        lambda e: (
+            e["os"] == "linux"
+            and bool(
+                re.search(
+                    r"\bsudo\s+(?:-\S+\s+)*su\b|\bchmod\s+(?:u\+s|[467][0-7]{3})\s+/(?:tmp|var/tmp)/",
+                    command(e),
+                )
+            )
+        ),
+    )
+
+
+PROCESS_PATTERN = re.compile(
+    r"\b(?:mimikatz|cobaltstrike|nc)\.exe\b|powershell(?:\.exe)?\s+-(?:enc|encodedcommand)\b|certutil(?:\.exe)?\s+-urlcache\b",
+    re.I,
+)
+
+
+def suspicious_process(event):
+    return event["event_type"] in {
+        "process_creation",
+        "token_manipulation",
+        "sudo_exec",
+        "setuid_binary",
+    } and bool(PROCESS_PATTERN.search(f"{event.get('process_name', '')} {command(event)}"))
+
+
+def r7_known_malware_process(events):
+    return singles(
+        events, "R7", "Suspicious process execution signature", "high", "T1059", suspicious_process
+    )
+
+
+def r8_malware_outbound_beacon(events):
+    out = []
+    recent = {}
+    for event in sorted(events, key=lambda e: e["@timestamp"]):
+        key = (event["host"], event.get("process_id") or event.get("process_name"))
+        if not key[1]:
+            continue
+        if suspicious_process(event):
+            recent[key] = event
+        elif event["event_type"] == "network_connection" and key in recent:
+            prior = recent[key]
+            if event["@timestamp"] - prior["@timestamp"] <= timedelta(minutes=5):
+                out.append(
+                    alert(
+                        "R8",
+                        "Network connection after suspicious process",
+                        "high",
+                        "T1071",
+                        [prior, event],
+                    )
+                )
+    return out
+
+
+def r9_odd_hour_logon(events):
+    out = []
+    history = defaultdict(deque)
+    for event in sorted(events, key=lambda e: e["@timestamp"]):
+        if event["event_type"] != "logon" or event.get("status") != "success":
+            continue
+        key = (event["host"], event.get("user"))
+        previous = history[key]
+        while previous and previous[0]["@timestamp"] < event["@timestamp"] - timedelta(days=7):
+            previous.popleft()
+        # Use only earlier days so a current burst cannot create its own baseline.
+        baseline = [e for e in previous if e["@timestamp"].date() < event["@timestamp"].date()]
+        if (
+            1 <= event["@timestamp"].hour <= 4
+            and len(baseline) >= 20
+            and sum(1 <= e["@timestamp"].hour <= 4 for e in baseline) / len(baseline) < 0.05
+        ):
+            out.append(
+                alert(
+                    "R9", "Night login outside observed baseline (UTC)", "medium", "T1078", [event]
+                )
+            )
+        previous.append(event)
+    return out
+
+
+def r10_log_clearing(events):
+    return singles(
+        events,
+        "R10",
+        "Security log cleared",
+        "high",
+        "T1070",
+        lambda e: (
+            str(e.get("event_code")) == "1102"
+            or bool(
+                re.search(
+                    r"\bwevtutil(?:\.exe)?\s+cl\s+security\b|\bshred\b.*?/var/log/(?:auth|secure)",
+                    command(e),
+                )
+            )
+        ),
+    )
+
 
 ALL_RULES = [
-    r1_windows_brute_force, r2_linux_ssh_brute_force, r3_brute_force_then_success,
-    r4_windows_admin_group_add, r5_windows_token_manipulation, r6_linux_privesc,
-    r7_known_malware_process, r8_malware_outbound_beacon,
-    r9_odd_hour_logon, r10_log_clearing,
+    r1_windows_brute_force,
+    r2_linux_ssh_brute_force,
+    r3_brute_force_then_success,
+    r4_windows_admin_group_add,
+    r5_windows_token_manipulation,
+    r6_linux_privesc,
+    r7_known_malware_process,
+    r8_malware_outbound_beacon,
+    r9_odd_hour_logon,
+    r10_log_clearing,
 ]

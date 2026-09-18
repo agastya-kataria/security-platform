@@ -6,10 +6,11 @@ grouped by severity, with MITRE ATT&CK mapping and recommended actions.
 Usage:
     python3 report_generator.py --alerts ../detection-rules/alerts.ndjson --out incident_report.md
 """
+
 import argparse
 import json
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timezone
 
 RECOMMENDATIONS = {
     "R1": "Block source IP at perimeter firewall; enforce account lockout policy; enable MFA.",
@@ -24,9 +25,11 @@ RECOMMENDATIONS = {
     "R10": "Treat as anti-forensics / active intrusion; escalate to IR team immediately; preserve remaining logs.",
 }
 
+
 def load_alerts(path):
     with open(path) as f:
-        return [json.loads(l) for l in f]
+        return [json.loads(line) for line in f if line.strip()]
+
 
 def generate_report(alerts, out_path):
     by_severity = defaultdict(list)
@@ -35,8 +38,8 @@ def generate_report(alerts, out_path):
 
     sev_order = ["critical", "high", "medium", "low", "info"]
     lines = []
-    lines.append(f"# Security Incident Report")
-    lines.append(f"**Generated:** {datetime.utcnow().isoformat()}Z  ")
+    lines.append("# Security Incident Report")
+    lines.append(f"**Generated:** {datetime.now(timezone.utc).isoformat()}  ")
     lines.append(f"**Total alerts:** {len(alerts)}\n")
 
     lines.append("## Summary by severity\n")
@@ -67,16 +70,23 @@ def generate_report(alerts, out_path):
             lines.append(f"- **User:** {a.get('user')}  ")
             lines.append(f"- **Source IP:** {a.get('source_ip')}  ")
             lines.append(f"- **MITRE ATT&CK:** {a.get('mitre_technique')}  ")
-            lines.append(f"- **Window:** {a.get('first_seen')} → {a.get('last_seen')} ({a.get('event_count')} events)  ")
+            lines.append(
+                f"- **Window:** {a.get('first_seen')} → {a.get('last_seen')} ({a.get('event_count')} events)  "
+            )
             lines.append(f"- **Evidence:** {a.get('sample_message')}  ")
-            lines.append(f"- **Recommended action:** {RECOMMENDATIONS.get(a['rule_id'], 'Investigate manually.')}  ")
+            lines.append(
+                f"- **Recommended action:** {RECOMMENDATIONS.get(a['rule_id'], 'Investigate manually.')}  "
+            )
             lines.append("")
         if len(by_severity[sev]) > 25:
-            lines.append(f"...and {len(by_severity[sev]) - 25} more {sev} alerts (see alerts.ndjson).\n")
+            lines.append(
+                f"...and {len(by_severity[sev]) - 25} more {sev} alerts (see alerts.ndjson).\n"
+            )
 
     with open(out_path, "w") as f:
         f.write("\n".join(lines))
     print(f"Report written to {out_path} ({len(alerts)} alerts summarized)")
+
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()

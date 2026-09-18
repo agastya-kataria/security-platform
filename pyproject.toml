@@ -1,0 +1,35 @@
+[project]
+name = "security-platform"
+version = "0.1.0"
+description = "Local security monitoring, phishing detection, and awareness lab"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "flask>=3.1,<4",
+  "flask-sqlalchemy>=3.1,<4",
+  "flask-wtf>=1.2,<2",
+  "gunicorn>=23,<24",
+  "joblib>=1.4,<2",
+  "numpy>=2,<3",
+  "pandas>=2.2,<3",
+  "requests>=2.32,<3",
+  "scikit-learn>=1.6,<2",
+  "tldextract>=5.1,<6",
+]
+
+[dependency-groups]
+dev = ["pytest>=8,<10", "ruff>=0.11,<1", "playwright>=1.50,<2"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["integration: requires running Docker services", "browser: requires Chromium"]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+exclude = ["artifacts", "2-phishing-ml/data"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]

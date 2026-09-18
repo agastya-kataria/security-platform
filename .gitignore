@@ -3,6 +3,7 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .ruff_cache/
+.cache/
 .coverage
 htmlcov/
 .DS_Store
@@ -22,4 +23,4 @@ reports/
 1-siem-elk/detection-rules/*.ndjson
 1-siem-elk/incident-reports/incident_report*.md
 1-siem-elk/logstash/ingest/
-{1-siem-elk/
+[{]1-siem-elk/

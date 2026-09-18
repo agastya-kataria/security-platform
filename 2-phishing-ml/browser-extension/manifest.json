@@ -1,20 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "PhishGuard Real-Time Protection",
-  "version": "1.0.0",
-  "description": "Warns before you interact with a suspected phishing page, using the PhishGuard ML URL model.",
-  "permissions": ["activeTab", "scripting", "storage"],
-  "host_permissions": ["http://localhost:5001/*"],
-  "background": { "service_worker": "background.js" },
-  "action": {
-    "default_popup": "popup.html",
-    "default_icon": { "48": "icon.png" }
-  },
-  "content_scripts": [
-    {
-      "matches": ["<all_urls>"],
-      "js": ["content.js"],
-      "run_at": "document_start"
-    }
-  ]
+  "name": "PhishGuard Local Warnings",
+  "version": "0.1.0",
+  "description": "Local URL scoring and asynchronous phishing warnings. Requires the Security Platform API.",
+  "permissions": ["storage"],
+  "host_permissions": ["http://localhost:5001/*", "http://127.0.0.1:5001/*"],
+  "background": {"service_worker": "background.js"},
+  "action": {"default_popup": "popup.html"},
+  "content_scripts": [{"matches": ["http://*/*", "https://*/*"], "js": ["content.js"], "run_at": "document_start", "all_frames": false}]
 }

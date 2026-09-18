@@ -1,20 +1,7 @@
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8" />
-  <style>
-    body { width: 260px; font: 13px/1.5 -apple-system, sans-serif; padding: 12px; }
-    h1 { font-size: 14px; margin: 0 0 8px; }
-    .verdict { font-weight: 600; padding: 8px; border-radius: 6px; margin-bottom: 8px; }
-    .phishing { background: #FCE8E6; color: #C5221F; }
-    .legitimate { background: #E6F4EA; color: #137333; }
-    .unknown { background: #F1F3F4; color: #5F6368; }
-  </style>
-</head>
-<body>
-  <h1>PhishGuard</h1>
-  <div id="verdict" class="verdict unknown">Checking this page…</div>
-  <div id="detail" style="color:#5F6368;"></div>
-  <script src="popup.js"></script>
-</body>
-</html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>PhishGuard</title>
+<style>body{font:14px/1.5 system-ui;width:300px;padding:16px;color:#172033}h1{font-size:18px}#verdict{font-weight:600}small{color:#64748b}input{width:70px;margin:8px}button{padding:6px 12px}#detail{overflow-wrap:anywhere}</style></head>
+<body><h1>PhishGuard</h1><p id="verdict">Checking page status…</p><p id="detail"></p>
+<form id="settings"><label>Warn at risk score <input id="threshold" type="number" min="0.5" max="1" step="0.01" required></label><button>Save</button></form>
+<p id="saved" role="status"></p><small>Scores come from your local API. Warnings appear after navigation; a low score does not establish that a site is safe.</small>
+<script src="popup.js"></script></body></html>

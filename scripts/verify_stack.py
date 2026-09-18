@@ -104,12 +104,18 @@ def main():
     assert len(json.loads(dashboard.json()["attributes"]["panelsJSON"])) == 6
 
     # Restarting the worker must not create another identity for existing evidence.
-    before = {h["_id"] for h in search("security-alerts", {"match_all": {}})}
+    run_query = {
+        "bool": {
+            "should": [{"term": {"host": fixture_host}}, {"term": {"user": participant}}],
+            "minimum_should_match": 1,
+        }
+    }
+    before = {h["_id"] for h in search("security-alerts", run_query)}
     subprocess.run(
         ["docker", "compose", "restart", "detector"], cwd=ROOT, check=True, capture_output=True
     )
     time.sleep(18)
-    after = {h["_id"] for h in search("security-alerts", {"match_all": {}})}
+    after = {h["_id"] for h in search("security-alerts", run_query)}
     assert before == after, "Worker restart duplicated or lost alerts"
 
     session = requests.Session()

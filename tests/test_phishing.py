@@ -108,3 +108,23 @@ def test_grouped_splits_and_conflicting_duplicates():
     splits = training.split_domains(clean)
     groups = [set(clean.iloc[idx].group) for idx in splits.values()]
     assert not groups[0] & groups[1] and not groups[0] & groups[2] and not groups[1] & groups[2]
+
+
+def test_training_rejects_modified_corpus(tmp_path):
+    import hashlib
+    import zipfile
+
+    csv_name = "PhiUSIIL_Phishing_URL_Dataset.csv"
+    original = b"URL,label\nhttps://example.test,1\n"
+    with zipfile.ZipFile(tmp_path / "phiusiil.zip", "w") as archive:
+        archive.writestr(csv_name, original)
+    lock = {
+        "phiusiil.zip": {
+            "sha256": hashlib.sha256((tmp_path / "phiusiil.zip").read_bytes()).hexdigest()
+        }
+    }
+    (tmp_path / csv_name).write_bytes(original)
+    training.verify_sources(tmp_path, lock)
+    (tmp_path / csv_name).write_bytes(b"tampered")
+    with pytest.raises(ValueError, match="differs"):
+        training.verify_sources(tmp_path, lock)

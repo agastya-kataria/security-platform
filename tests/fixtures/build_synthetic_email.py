@@ -4,17 +4,41 @@ Builds a labeled phishing-email metadata dataset (headers/behavioral features on
 no raw email bodies), modeled on well-documented phishing indicators (SPF/DKIM failures,
 sender/display-name mismatch, urgency language, link/attachment patterns).
 
-Combined with data/urldata.csv (10,000 real labeled phishing/legit URLs), this gives the
-15K+ URL-and-email sample corpus used to train the model in train_model.py.
+Legacy synthetic fixture generator for manual tests only.
+This data is never used to train or evaluate the released models.
 """
+
 import csv
 import random
 
-LEGIT_DOMAINS = ["gmail.com", "outlook.com", "company.com", "university.edu", "bankofireland.ie", "trinity.ie"]
-LOOKALIKE_DOMAINS = ["gmai1.com", "0utlook.com", "paypa1-secure.com", "amaz0n-support.net",
-                     "secure-bank0fireland.com", "microsoft-verify.co", "apple-id-confirm.info"]
-URGENCY_WORDS = ["urgent", "verify now", "account suspended", "immediate action",
-                  "confirm your identity", "click here now", "limited time", "your account will be closed"]
+LEGIT_DOMAINS = [
+    "gmail.com",
+    "outlook.com",
+    "company.com",
+    "university.edu",
+    "bankofireland.ie",
+    "trinity.ie",
+]
+LOOKALIKE_DOMAINS = [
+    "gmai1.com",
+    "0utlook.com",
+    "paypa1-secure.com",
+    "amaz0n-support.net",
+    "secure-bank0fireland.com",
+    "microsoft-verify.co",
+    "apple-id-confirm.info",
+]
+URGENCY_WORDS = [
+    "urgent",
+    "verify now",
+    "account suspended",
+    "immediate action",
+    "confirm your identity",
+    "click here now",
+    "limited time",
+    "your account will be closed",
+]
+
 
 def make_row(is_phish):
     if is_phish:
@@ -60,6 +84,7 @@ def make_row(is_phish):
         "label": 1 if is_phish else 0,
     }
 
+
 def main(n=5600, out="email_dataset.csv", noise=0.06):
     random.seed(7)
     rows = [make_row(random.random() < 0.42) for _ in range(n)]
@@ -75,8 +100,11 @@ def main(n=5600, out="email_dataset.csv", noise=0.06):
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
         w.writeheader()
         w.writerows(rows)
-    print(f"Wrote {len(rows)} email-metadata samples to {out} "
-          f"({sum(r['label'] for r in rows)} phishing / {len(rows) - sum(r['label'] for r in rows)} legit)")
+    print(
+        f"Wrote {len(rows)} email-metadata samples to {out} "
+        f"({sum(r['label'] for r in rows)} phishing / {len(rows) - sum(r['label'] for r in rows)} legit)"
+    )
+
 
 if __name__ == "__main__":
     main()

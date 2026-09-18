@@ -1,3 +1,4 @@
+.NOTPARALLEL:
 UV ?= uv
 PY = .venv/bin/python
 

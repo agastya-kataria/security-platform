@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import re
+import zipfile
 from datetime import datetime, timezone
 from email.utils import getaddresses, parseaddr
 from pathlib import Path
@@ -31,6 +32,26 @@ from sklearn.metrics import (
 from sklearn.model_selection import GroupShuffleSplit
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def verify_sources(data, source_lock):
+    for name, expected in source_lock.items():
+        if hashlib.sha256((data / name).read_bytes()).hexdigest() != expected["sha256"]:
+            raise ValueError(f"{name}: checksum mismatch")
+    with zipfile.ZipFile(data / "phiusiil.zip") as archive:
+        names = [
+            name
+            for name in archive.namelist()
+            if name.endswith("PhiUSIIL_Phishing_URL_Dataset.csv")
+        ]
+        if len(names) != 1:
+            raise ValueError("Unexpected UCI archive contents")
+        original = archive.read(names[0])
+    if (
+        hashlib.sha256(original).digest()
+        != hashlib.sha256((data / "PhiUSIIL_Phishing_URL_Dataset.csv").read_bytes()).digest()
+    ):
+        raise ValueError("Extracted URL corpus differs from the locked archive")
 
 
 def deduplicate(rows):
@@ -210,6 +231,7 @@ def main():
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     source_lock = json.loads((ROOT / "datasets.lock.json").read_text())
+    verify_sources(args.data, source_lock)
     results = {}
     for kind, prepare in [("url", url_rows), ("email", email_rows)]:
         print(f"Preparing {kind} features...", flush=True)

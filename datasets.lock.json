@@ -1,0 +1,25 @@
+{
+  "phiusiil.zip": {
+    "url": "https://archive.ics.uci.edu/static/public/967/phiusiil+phishing+url+dataset.zip",
+    "source": "https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset",
+    "license": "CC-BY-4.0",
+    "sha256": "0a639fd03aea6308c5b1c10c92aa23c2ce1505447a9137271865cd0badc9a59a",
+    "bytes": 15376007
+  },
+  "Nazario.csv": {
+    "url": "https://zenodo.org/records/8339691/files/Nazario.csv?download=1",
+    "source": "https://doi.org/10.5281/zenodo.8339691",
+    "license": "CC-BY-4.0",
+    "md5": "4022d055bb7cf8602f30f768f652e91e",
+    "sha256": "b8fbc4158fbdfaff1ed98584c43d72e283c6352d7ade4d457d34c1d79488d184",
+    "bytes": 7811841
+  },
+  "SpamAssasin.csv": {
+    "url": "https://zenodo.org/records/8339691/files/SpamAssasin.csv?download=1",
+    "source": "https://doi.org/10.5281/zenodo.8339691",
+    "license": "CC-BY-4.0",
+    "md5": "d921e0b2333bfaa058bd38193e6b3fbd",
+    "sha256": "3bfe8f8abff89f69a98456be50413c2fcb20a476141116dd84ee1507b980c00e",
+    "bytes": 14879195
+  }
+}

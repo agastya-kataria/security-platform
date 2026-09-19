@@ -1,0 +1,338 @@
+{
+  "evaluated_at": "2026-09-18T13:25:05.136411+00:00",
+  "models": {
+    "url": {
+      "kind": "url",
+      "schema_version": 2,
+      "sklearn_version": "1.9.1",
+      "features": [
+        "url_length",
+        "host_length",
+        "host_entropy",
+        "host_digits",
+        "host_hyphens",
+        "host_dots",
+        "host_is_ip",
+        "host_punycode",
+        "https",
+        "has_port",
+        "has_userinfo",
+        "path_length",
+        "path_depth",
+        "path_entropy",
+        "query_length",
+        "query_params",
+        "percent_count",
+        "at_count",
+        "suspicious_terms"
+      ],
+      "dataset_lock": {
+        "phiusiil.zip": {
+          "url": "https://archive.ics.uci.edu/static/public/967/phiusiil+phishing+url+dataset.zip",
+          "source": "https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset",
+          "license": "CC-BY-4.0",
+          "sha256": "0a639fd03aea6308c5b1c10c92aa23c2ce1505447a9137271865cd0badc9a59a",
+          "bytes": 15376007
+        },
+        "Nazario.csv": {
+          "url": "https://zenodo.org/records/8339691/files/Nazario.csv?download=1",
+          "source": "https://doi.org/10.5281/zenodo.8339691",
+          "license": "CC-BY-4.0",
+          "md5": "4022d055bb7cf8602f30f768f652e91e",
+          "sha256": "b8fbc4158fbdfaff1ed98584c43d72e283c6352d7ade4d457d34c1d79488d184",
+          "bytes": 7811841
+        },
+        "SpamAssasin.csv": {
+          "url": "https://zenodo.org/records/8339691/files/SpamAssasin.csv?download=1",
+          "source": "https://doi.org/10.5281/zenodo.8339691",
+          "license": "CC-BY-4.0",
+          "md5": "d921e0b2333bfaa058bd38193e6b3fbd",
+          "sha256": "3bfe8f8abff89f69a98456be50413c2fcb20a476141116dd84ee1507b980c00e",
+          "bytes": 14879195
+        }
+      },
+      "filtering": {
+        "source_rows": 235795,
+        "invalid_rows_removed": 0,
+        "conflicting_rows_removed": 2,
+        "duplicate_rows_removed": 1106,
+        "retained_rows": 234687
+      },
+      "split_policy": "GroupShuffleSplit 60/20/20 by registrable domain, seeds 42/43",
+      "splits": {
+        "train": {
+          "rows": 143580,
+          "domains": 118624,
+          "phishing_rows": 62520
+        },
+        "validation": {
+          "rows": 46650,
+          "domains": 39542,
+          "phishing_rows": 19839
+        },
+        "test": {
+          "rows": 44457,
+          "domains": 39542,
+          "phishing_rows": 17479
+        }
+      },
+      "domain_overlap": 0,
+      "parameters": {
+        "bootstrap": true,
+        "ccp_alpha": 0.0,
+        "class_weight": "balanced",
+        "criterion": "gini",
+        "max_depth": 20,
+        "max_features": "sqrt",
+        "max_leaf_nodes": null,
+        "max_samples": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 2,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "monotonic_cst": null,
+        "n_estimators": 300,
+        "n_jobs": 2,
+        "oob_score": false,
+        "random_state": 42,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "validation": {
+        "precision": 0.981298,
+        "recall": 0.949493,
+        "f1": 0.965134,
+        "average_precision": 0.990081,
+        "confusion_matrix": [
+          [
+            26452,
+            359
+          ],
+          [
+            1002,
+            18837
+          ]
+        ],
+        "threshold": 0.5
+      },
+      "test": {
+        "precision": 0.976821,
+        "recall": 0.935465,
+        "f1": 0.955696,
+        "average_precision": 0.986138,
+        "confusion_matrix": [
+          [
+            26590,
+            388
+          ],
+          [
+            1128,
+            16351
+          ]
+        ],
+        "threshold": 0.5
+      },
+      "test_warning_threshold": {
+        "precision": 0.996498,
+        "recall": 0.89536,
+        "f1": 0.943226,
+        "average_precision": 0.986138,
+        "confusion_matrix": [
+          [
+            26923,
+            55
+          ],
+          [
+            1829,
+            15650
+          ]
+        ],
+        "threshold": 0.85
+      },
+      "baseline_test": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "average_precision": 0.393166,
+        "confusion_matrix": [
+          [
+            26978,
+            0
+          ],
+          [
+            17479,
+            0
+          ]
+        ],
+        "threshold": 0.5
+      },
+      "split_manifest_sha256": "9b2c825c0ab7ddb9b8c2c02ab756b640b8db61100563da00137d7ae446da0846",
+      "model_version": "fd672205ec2d58a8"
+    },
+    "email": {
+      "kind": "email",
+      "schema_version": 2,
+      "sklearn_version": "1.9.1",
+      "features": [
+        "sender_domain_length",
+        "sender_domain_entropy",
+        "sender_domain_digits",
+        "sender_domain_hyphens",
+        "has_display_name",
+        "recipient_count",
+        "subject_length",
+        "body_length",
+        "link_count",
+        "distinct_link_domains",
+        "sender_link_mismatch",
+        "urgency_terms",
+        "credential_terms",
+        "html_link_count",
+        "exclamation_count"
+      ],
+      "dataset_lock": {
+        "phiusiil.zip": {
+          "url": "https://archive.ics.uci.edu/static/public/967/phiusiil+phishing+url+dataset.zip",
+          "source": "https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset",
+          "license": "CC-BY-4.0",
+          "sha256": "0a639fd03aea6308c5b1c10c92aa23c2ce1505447a9137271865cd0badc9a59a",
+          "bytes": 15376007
+        },
+        "Nazario.csv": {
+          "url": "https://zenodo.org/records/8339691/files/Nazario.csv?download=1",
+          "source": "https://doi.org/10.5281/zenodo.8339691",
+          "license": "CC-BY-4.0",
+          "md5": "4022d055bb7cf8602f30f768f652e91e",
+          "sha256": "b8fbc4158fbdfaff1ed98584c43d72e283c6352d7ade4d457d34c1d79488d184",
+          "bytes": 7811841
+        },
+        "SpamAssasin.csv": {
+          "url": "https://zenodo.org/records/8339691/files/SpamAssasin.csv?download=1",
+          "source": "https://doi.org/10.5281/zenodo.8339691",
+          "license": "CC-BY-4.0",
+          "md5": "d921e0b2333bfaa058bd38193e6b3fbd",
+          "sha256": "3bfe8f8abff89f69a98456be50413c2fcb20a476141116dd84ee1507b980c00e",
+          "bytes": 14879195
+        }
+      },
+      "filtering": {
+        "source_rows": 7374,
+        "non_ham_spamassassin_rows_excluded": 1718,
+        "invalid_rows_removed": 46,
+        "conflicting_rows_removed": 0,
+        "duplicate_rows_removed": 14,
+        "retained_rows": 5596
+      },
+      "split_policy": "GroupShuffleSplit 60/20/20 by registrable domain, seeds 42/43",
+      "splits": {
+        "train": {
+          "rows": 3541,
+          "domains": 1000,
+          "phishing_rows": 873
+        },
+        "validation": {
+          "rows": 1092,
+          "domains": 334,
+          "phishing_rows": 299
+        },
+        "test": {
+          "rows": 963,
+          "domains": 334,
+          "phishing_rows": 334
+        }
+      },
+      "domain_overlap": 0,
+      "parameters": {
+        "bootstrap": true,
+        "ccp_alpha": 0.0,
+        "class_weight": "balanced",
+        "criterion": "gini",
+        "max_depth": 20,
+        "max_features": "sqrt",
+        "max_leaf_nodes": null,
+        "max_samples": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 2,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "monotonic_cst": null,
+        "n_estimators": 300,
+        "n_jobs": 2,
+        "oob_score": false,
+        "random_state": 42,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "validation": {
+        "precision": 0.678487,
+        "recall": 0.959866,
+        "f1": 0.795014,
+        "average_precision": 0.944709,
+        "confusion_matrix": [
+          [
+            657,
+            136
+          ],
+          [
+            12,
+            287
+          ]
+        ],
+        "threshold": 0.5
+      },
+      "test": {
+        "precision": 0.762255,
+        "recall": 0.931138,
+        "f1": 0.838275,
+        "average_precision": 0.922407,
+        "confusion_matrix": [
+          [
+            532,
+            97
+          ],
+          [
+            23,
+            311
+          ]
+        ],
+        "threshold": 0.5
+      },
+      "test_warning_threshold": {
+        "precision": 0.899281,
+        "recall": 0.748503,
+        "f1": 0.816993,
+        "average_precision": 0.922407,
+        "confusion_matrix": [
+          [
+            601,
+            28
+          ],
+          [
+            84,
+            250
+          ]
+        ],
+        "threshold": 0.85
+      },
+      "baseline_test": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "average_precision": 0.346833,
+        "confusion_matrix": [
+          [
+            629,
+            0
+          ],
+          [
+            334,
+            0
+          ]
+        ],
+        "threshold": 0.5
+      },
+      "split_manifest_sha256": "e8ba5b2c2c69b8e1dd0fa6508416d9eea0d72cc028c83cced25b7699284c8498",
+      "model_version": "eea051301ec45882"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "captured_at": "2026-09-19T12:03:33.133371+00:00",
+  "engine": "Playwright Chromium",
+  "dashboard": "security-overview",
+  "negative_filter_empty": true,
+  "positive_host_severity_rule_filter": true,
+  "fixture_host": "windows-fixture-c9c55a0d",
+  "time_range": {
+    "from": "2026-09-18T13:18:35.022774Z",
+    "to": "2026-09-18T13:53:35.022774Z"
+  }
+}
